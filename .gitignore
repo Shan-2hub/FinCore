@@ -10,3 +10,7 @@ __pycache__/
 evidence/*
 !evidence/README.md
 .DS_Store
+
+# Local database and generated build state
+backend/data/
+*.tsbuildinfo
