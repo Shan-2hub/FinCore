@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import axios, { AxiosError } from "axios";
 import { Activity, ArrowLeftRight, Bell, Download, FileText, LayoutDashboard, Landmark, LogOut, Plus, RefreshCw, Search, ShieldAlert, Users, Wallet, X, CircleAlert } from "lucide-react";
 
@@ -151,13 +151,15 @@ export default function App() {
   }
 
   const filtered = useMemo(() => txs.filter(t => [t.description, t.reference, t.status, t.type].join(" ").toLowerCase().includes(query.toLowerCase())), [txs, query]);
-  const nav = [
-    ["Overview", LayoutDashboard], ["Wallet", Wallet], ["Transfers", ArrowLeftRight],
-    ["Payment intents", Plus], ["Beneficiaries", Users], ["Transactions", FileText],
-    ["Statements", Download], ["Disputes", ShieldAlert], ["Ledger", Landmark],
-    ["Risk & audit", Activity], ["Notifications", Bell],
-    ...(ops(user?.role) ? [["Operations", Activity] as const] : [])
-  ] as const;
+  const nav: { name: string; icon: ComponentType<{ size?: number }> }[] = [
+    { name: "Overview", icon: LayoutDashboard }, { name: "Wallet", icon: Wallet },
+    { name: "Transfers", icon: ArrowLeftRight }, { name: "Payment intents", icon: Plus },
+    { name: "Beneficiaries", icon: Users }, { name: "Transactions", icon: FileText },
+    { name: "Statements", icon: Download }, { name: "Disputes", icon: ShieldAlert },
+    { name: "Ledger", icon: Landmark }, { name: "Risk & audit", icon: Activity },
+    { name: "Notifications", icon: Bell },
+    ...(ops(user?.role) ? [{ name: "Operations", icon: Activity }] : [])
+  ];
 
   if (!token || !user) return <div className="login"><form className="login-card" onSubmit={signIn}>
     <div className="brand-mark"><Wallet size={25} /></div><p className="eyebrow">DIGITAL FINANCE PLATFORM</p>
@@ -172,7 +174,7 @@ export default function App() {
 
   return <div className="shell">
     <aside className="sidebar"><div className="brand"><div className="brand-mark"><Wallet size={20} /></div><div><b>FinCore</b><small>FINANCIAL WORKSPACE</small></div></div>
-      <div className="workspace-label">WORKSPACE</div><nav>{nav.map(([name, Icon]) => <button key={name} className={page === name ? "active" : ""} onClick={() => { setPage(name); setQuery(""); setError(""); }}><Icon size={17} />{name}</button>)}</nav>
+      <div className="workspace-label">WORKSPACE</div><nav>{nav.map(item => { const Icon = item.icon; return <button key={item.name} className={page === item.name ? "active" : ""} onClick={() => { setPage(item.name); setQuery(""); setError(""); }}><Icon size={17} />{item.name}</button>; })}</nav>
       <div className="side-bottom"><div className="user"><div className="avatar">{user.name.split(/\s+/).map(s => s[0]).slice(0, 2).join("").toUpperCase()}</div><div><b>{user.name}</b><small>{user.role.replaceAll("_", " ")}</small></div></div><button className="logout" onClick={logout}><LogOut size={16} /> Sign out</button></div>
     </aside>
     <main className="main"><header><div><p className="eyebrow">FINCORE / {page.toUpperCase()}</p><h1>{page}</h1><p className="welcome-line">Welcome, {user.name.split(" ")[0]}</p></div><div className="header-actions"><span className="sim-badge"><i /> SYNTHETIC DATA</span><span className={"api-pill " + (apiOnline ? "online" : "offline")}><i />{apiOnline ? "API online" : "API offline"}</span><button className="icon-btn" onClick={() => void refresh()} disabled={loading} title="Refresh"><RefreshCw size={17} /></button></div></header>
