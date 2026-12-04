@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import axios, { AxiosError } from "axios";
-import { Activity, ArrowLeftRight, Bell, Download, FileText, LayoutDashboard, Landmark, LogOut, Plus, RefreshCw, Search, ShieldAlert, Users, Wallet, X, CircleAlert } from "lucide-react";
+import { Activity, ArrowLeftRight, Bell, Download, FileText, LayoutDashboard, Landmark, LogOut, Plus, RefreshCw, Search, ShieldAlert, Users, Wallet, X, CircleAlert, type LucideIcon } from "lucide-react";
 
 const API = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
 const ANALYTICS = (import.meta.env.VITE_ANALYTICS_URL || "http://localhost:8001").replace(/\/$/, "");
@@ -151,7 +151,7 @@ export default function App() {
   }
 
   const filtered = useMemo(() => txs.filter(t => [t.description, t.reference, t.status, t.type].join(" ").toLowerCase().includes(query.toLowerCase())), [txs, query]);
-  const nav: { name: string; icon: ComponentType<{ size?: number }> }[] = [
+  const nav: { name: string; icon: LucideIcon }[] = [
     { name: "Overview", icon: LayoutDashboard }, { name: "Wallet", icon: Wallet },
     { name: "Transfers", icon: ArrowLeftRight }, { name: "Payment intents", icon: Plus },
     { name: "Beneficiaries", icon: Users }, { name: "Transactions", icon: FileText },
