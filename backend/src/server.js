@@ -7,7 +7,8 @@ import { z } from "zod";
 import db, { initializeDatabase, closeDatabase } from "./db.js";
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173,http://localhost:5174").split(",").map(origin => origin.trim()).filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 app.use("/api/webhooks/provider", express.raw({ type: "application/json", limit: "100kb" }));
 app.use(express.json({ limit: "100kb" }));
 
