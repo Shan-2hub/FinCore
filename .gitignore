@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.db
+*.sqlite
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+evidence/*
+!evidence/README.md
+.DS_Store
