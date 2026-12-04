@@ -1,11 +1,19 @@
-from decimal import Decimal, ROUND_HALF_UP
+﻿from decimal import Decimal, ROUND_HALF_UP
 from collections import defaultdict
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List
 
 app = FastAPI(title="FinCore Analytics Service", version="1.0.0",
               description="Synthetic financial calculations and risk decision support. Not proof of fraud.")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"]
+)
 
 class FeeRequest(BaseModel):
     amount: Decimal = Field(gt=0, le=Decimal("10000000"))
@@ -46,3 +54,4 @@ def analyze_risk(payload: RiskRequest):
         results.append({"transaction_id":tx.transaction_id,"risk_score":score,
                         "flags":reasons,"decision_support_only":True})
     return {"results":results,"disclaimer":"Risk flags are decision support, not proof of fraud."}
+

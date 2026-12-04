@@ -1,12 +1,15 @@
-services:
+﻿services:
   api:
     build:
       context: .
       dockerfile: Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports: ["5000:5000"]
     environment:
       PORT: 5000
-      DATABASE_PATH: /app/data/fincore.db
+      DATABASE_URL: "postgres://fincore:${POSTGRES_PASSWORD:-local-only-change-me}@postgres:5432/fincore"
       JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me}
       FRONTEND_URL: http://localhost:5173
     volumes:
@@ -16,7 +19,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.analytics
-    ports: ["8000:8000"]
+    ports: ["8001:8000"]
     networks: [private]
   postgres:
     image: postgres:16-alpine
@@ -25,6 +28,11 @@ services:
       POSTGRES_USER: fincore
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
     volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fincore -d fincore"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     networks: [private]
   redis:
     image: redis:7-alpine
@@ -38,3 +46,5 @@ volumes:
 networks:
   private:
     driver: bridge
+
+
