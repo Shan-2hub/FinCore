@@ -102,6 +102,60 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS payment_intents (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      wallet_id TEXT NOT NULL REFERENCES wallets(id),
+      amount_paise BIGINT NOT NULL CHECK (amount_paise > 0),
+      currency CHAR(3) NOT NULL DEFAULT 'INR',
+      status TEXT NOT NULL CHECK (status IN ('CREATED','SUCCEEDED','FAILED','PARTIALLY_REFUNDED','REFUNDED')),
+      description TEXT NOT NULL,
+      provider TEXT NOT NULL DEFAULT 'FINCORE_SANDBOX',
+      provider_reference TEXT UNIQUE NOT NULL,
+      idempotency_key TEXT UNIQUE NOT NULL,
+      request_hash TEXT NOT NULL,
+      transaction_id TEXT REFERENCES transactions(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS refunds (
+      id TEXT PRIMARY KEY,
+      payment_intent_id TEXT NOT NULL REFERENCES payment_intents(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      amount_paise BIGINT NOT NULL CHECK (amount_paise > 0),
+      status TEXT NOT NULL CHECK (status IN ('COMPLETED','FAILED')),
+      reason TEXT NOT NULL,
+      idempotency_key TEXT UNIQUE NOT NULL,
+      request_hash TEXT NOT NULL,
+      transaction_id TEXT NOT NULL REFERENCES transactions(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS reversals (
+      id TEXT PRIMARY KEY,
+      original_transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions(id),
+      reversal_transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      amount_paise BIGINT NOT NULL CHECK (amount_paise > 0),
+      reason TEXT NOT NULL,
+      idempotency_key TEXT UNIQUE NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS notification_outbox (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      channel TEXT NOT NULL CHECK (channel IN ('EMAIL','SMS')),
+      recipient TEXT NOT NULL,
+      template TEXT NOT NULL,
+      payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+      status TEXT NOT NULL DEFAULT 'SANDBOX_QUEUED',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS signature_valid BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
+    ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS last_error TEXT;
+    CREATE INDEX IF NOT EXISTS idx_payment_intents_user_created ON payment_intents(user_id,created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_refunds_intent ON refunds(payment_intent_id,created_at);
+    CREATE INDEX IF NOT EXISTS idx_notifications_user ON notification_outbox(user_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_transactions_user_created
       ON transactions(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_ledger_transaction
@@ -178,4 +232,5 @@ export async function closeDatabase() {
 }
 
 export default pool;
+
 
