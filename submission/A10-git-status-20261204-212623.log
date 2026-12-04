@@ -1,0 +1,20 @@
+﻿## main...origin/main
+ M .gitignore
+ M assessments/A13/README.md
+ M assessments/A14/README.md
+ M assessments/A15/README.md
+ M backend/package.json
+ M backend/src/db.js
+ M backend/src/server.js
+ M backend/test/payment-lifecycle.test.js
+ M docker-compose.yml
+ M docs/POSTMAN_COLLECTION.json
+?? backend/test/security-consistency.test.js
+?? deploy/
+?? docker-compose.secure.yml
+?? docs/A04_A12_SECURITY_AND_TESTING.md
+?? docs/A14_DEPLOYMENT_RECOVERY.md
+?? docs/A15_INCIDENT_SIMULATION.md
+?? docs/API_CONTRACTS.md
+?? docs/openapi.json
+?? submission/

@@ -1,0 +1,5 @@
+﻿ff7289c Implement payment lifecycle and sandbox webhook integrations
+6259e6c Integrate live FastAPI risk analytics into frontend
+19618eb docs: finalize FinCore assessment and verification package
+f1fdf29 fix: build backend with Linux-compatible dependencies
+f8686fb chore: exclude local database and generated files

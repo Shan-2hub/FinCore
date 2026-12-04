@@ -1,27 +1,12 @@
-# A14 — Secure deployment and recovery
+# A14 â€” Deployment and Recovery Evidence
 
-## Objective
-Deployment, HTTPS, backup/restore and environment-separation runbook template; no live deployment claimed.
+- Local HTTPS reverse proxy: Caddy on `https://localhost:8443`.
+- Caddy shares the Compose `private` network with the API. The API has no Docker healthcheck, so the override uses `service_started`.
+- HTTPS API health is checked for HTTP 200.
+- PostgreSQL is backed up with `pg_dump -Fc`.
+- Backup encryption uses AES-256-CBC with HMAC-SHA256 authentication. The 64-byte random key is protected with Windows DPAPI for the current Windows user.
+- Restore verification authenticates and decrypts the backup, restores it into an isolated temporary database, counts public tables, runs a SQL query, and drops the temporary database.
+- The live database is not overwritten.
+- Backup files and the DPAPI key are excluded from Git.
 
-## Implementation pointers
-- `docs/DEPLOYMENT_RECOVERY.md`
-
-## Verification checklist
-- [ ] Run the application using the root README.
-- [ ] Exercise the relevant success path.
-- [ ] Exercise invalid input / failure path.
-- [ ] Run relevant tests and save the real output in `evidence/`.
-- [ ] Capture a screenshot or short recording.
-- [ ] Record known limitations honestly.
-
-## Evidence to capture
-- [ ] Screenshot / recording of the feature.
-- [ ] Test execution output.
-- [ ] Relevant API request and response.
-- [ ] Explanation of design decisions and trade-offs.
-
-## Status
-**Starter implementation included; assessment verification is not yet claimed.**
-
-## Known limitations
-This is a time-boxed educational MVP. Refer to the root README and `docs/ARCHITECTURE.md` before describing this assessment as complete.
+This is a local demonstration. Caddy's internal CA is not a publicly trusted production certificate. The DPAPI-protected key is bound to this Windows user/profile and must be securely escrowed for disaster recovery on another machine.

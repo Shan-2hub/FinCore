@@ -1,0 +1,1 @@
+﻿Demonstrates the FastAPI risk analytics service and its integration with the FinCore application using synthetic data.

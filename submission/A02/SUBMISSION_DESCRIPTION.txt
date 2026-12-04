@@ -1,0 +1,1 @@
+﻿Documents REST API capabilities for account, wallet, beneficiary, transfer and payment operations, including validation and error handling.

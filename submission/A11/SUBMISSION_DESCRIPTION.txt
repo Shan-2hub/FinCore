@@ -1,0 +1,1 @@
+﻿Documents configured CI/CD automation and security checks. Only workflows and scans present in the repository are represented as implemented.

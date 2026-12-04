@@ -1,0 +1,1 @@
+﻿Documents controlled incident regression scenarios covering concurrent transfers, idempotency, failed settlement and webhook replay. Not a live production outage drill.

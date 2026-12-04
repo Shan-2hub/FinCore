@@ -7,8 +7,17 @@ import { z } from "zod";
 import db, { initializeDatabase, closeDatabase } from "./db.js";
 
 const app = express();
+
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173,http://localhost:5174").split(",").map(origin => origin.trim()).filter(Boolean);
 app.use(cors({ origin: allowedOrigins }));
+
+app.use(cors({
+  origin: [
+    process.env.FRONTEND_URL || "http://localhost:5173",
+    "http://localhost:5174"
+  ]
+}));
+
 app.use("/api/webhooks/provider", express.raw({ type: "application/json", limit: "100kb" }));
 app.use(express.json({ limit: "100kb" }));
 
@@ -22,12 +31,18 @@ function fail(res, status, message) {
 function auth(req, res, next) {
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) return fail(res, 401, "Authentication required");
-  try {
-    req.user = jwt.verify(token, SECRET);
+  let claims;
+  try { claims = jwt.verify(token, SECRET); }
+  catch { return fail(res, 401, "Invalid or expired session"); }
+  if (!claims.jti) return fail(res, 401, "Session is no longer valid; sign in again");
+  db.query(
+    "SELECT id FROM fincore_sessions WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW()",
+    [claims.jti, claims.sub]
+  ).then(result => {
+    if (!result.rows[0]) return fail(res, 401, "Session expired or revoked");
+    req.user = claims;
     next();
-  } catch {
-    return fail(res, 401, "Invalid or expired session");
-  }
+  }).catch(next);
 }
 
 function role(...roles) {
@@ -37,6 +52,21 @@ function role(...roles) {
       : fail(res, 403, "Insufficient role");
 }
 
+function requireSensitiveAuth(req, res, next) {
+  db.query(
+    `SELECT mfa_verified_until,reauth_until FROM fincore_sessions WHERE id=$1 AND user_id=$2`,
+    [req.user.jti, req.user.sub]
+  ).then(result => {
+    const session = result.rows[0];
+    if (!session || !session.mfa_verified_until || new Date(session.mfa_verified_until) <= new Date()) {
+      return fail(res, 403, "MFA verification required for this sensitive action");
+    }
+    if (!session.reauth_until || new Date(session.reauth_until) <= new Date()) {
+      return fail(res, 403, "Recent reauthentication required for this sensitive action");
+    }
+    next();
+  }).catch(next);
+}
 function asyncRoute(handler) {
   return (req, res, next) =>
     Promise.resolve(handler(req, res, next)).catch(next);
@@ -89,7 +119,7 @@ app.post("/api/auth/demo-login", asyncRoute(async (req, res) => {
 
   if (
     parsed.data.email !== "demo@fincore.local" ||
-    parsed.data.password !== "demo123"
+    !verifyDemoPassword(parsed.data.password)
   ) {
     return fail(res, 401, "Demo credentials are invalid");
   }
@@ -101,13 +131,20 @@ app.post("/api/auth/demo-login", asyncRoute(async (req, res) => {
   const user = result.rows[0];
   if (!user) return fail(res, 401, "Demo user is not configured");
 
+  const sessionId = uid();
   const token = jwt.sign(
-    { sub: user.id, name: user.name, email: user.email, role: user.role },
+    { sub: user.id, name: user.name, email: user.email, role: user.role, jti: sessionId },
     SECRET,
     { expiresIn: "4h" }
   );
+  const claims = jwt.decode(token);
+  await db.query(
+    "INSERT INTO fincore_sessions(id,user_id,expires_at) VALUES($1,$2,to_timestamp($3))",
+    [sessionId, user.id, claims.exp]
+  );
+  await audit(user.id, "SESSION_CREATED", { sessionId });
 
-  res.json({ success: true, data: { token, user } });
+  res.json({ success: true, data: { token, user, sessionId, expiresIn: 14400 } });
 }));
 
 app.get("/api/dashboard", auth, asyncRoute(async (req, res) => {
@@ -462,6 +499,67 @@ app.post("/api/provider/events", auth, role("OPERATIONS", "FINANCE_ADMIN", "ADMI
   })
 );
 
+// A04_A12_SECURITY_CONSISTENCY
+const demoPasswordHash = "080c3840f65c1f2eb5c0e5af1d7f5126bc33b9ed06acdde4781b68e9483e7e48aef8e7ef4d272a1eb6176c9453c154d8307926bacbdc392209fc011e8c75a3c2";
+function verifyDemoPassword(candidate) {
+  const actual = crypto.scryptSync(String(candidate), "fincore-demo-v1", 64);
+  const expected = Buffer.from(demoPasswordHash, "hex");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+app.post("/api/auth/mfa/challenge", auth, asyncRoute(async (req,res)=>{
+  const code=String(crypto.randomInt(0,1000000)).padStart(6,"0");
+  const id=uid();
+  const codeHash=crypto.createHash("sha256").update(`${req.user.sub}:${id}:${code}`).digest("hex");
+  await db.query(
+    "INSERT INTO fincore_mfa_challenges(id,user_id,code_hash,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '5 minutes')",
+    [id,req.user.sub,codeHash]
+  );
+  await audit(req.user.sub,"MFA_CHALLENGE_CREATED",{challengeId:id});
+  res.status(201).json({
+    success:true,
+    data:{challengeId:id,expiresInSeconds:300,mode:"simulation",simulationCode:code,
+      notice:"The code is returned only for this local educational simulation; do not use this pattern in production."}
+  });
+}));
+
+app.post("/api/auth/mfa/verify", auth, asyncRoute(async(req,res)=>{
+  const parsed=z.object({challengeId:z.string().uuid(),code:z.string().regex(/^\d{6}$/)}).safeParse(req.body);
+  if(!parsed.success)return fail(res,400,"A valid challenge ID and six-digit code are required");
+  const hash=crypto.createHash("sha256").update(`${req.user.sub}:${parsed.data.challengeId}:${parsed.data.code}`).digest("hex");
+  const result=await db.query(
+    `UPDATE fincore_mfa_challenges SET used_at=NOW()
+     WHERE id=$1 AND user_id=$2 AND code_hash=$3 AND used_at IS NULL AND expires_at>NOW()
+     RETURNING id`,
+    [parsed.data.challengeId,req.user.sub,hash]
+  );
+  if(!result.rows[0])return fail(res,401,"MFA code is invalid, expired, or already used");
+  await db.query("UPDATE fincore_sessions SET mfa_verified_until=NOW()+INTERVAL '10 minutes' WHERE id=$1",[req.user.jti]);
+  await audit(req.user.sub,"MFA_VERIFIED",{challengeId:parsed.data.challengeId});
+  res.json({success:true,data:{verified:true,validForSeconds:600}});
+}));
+
+app.post("/api/auth/reauthenticate", auth, asyncRoute(async(req,res)=>{
+  const parsed=z.object({password:z.string().min(1).max(200)}).safeParse(req.body);
+  if(!parsed.success||!verifyDemoPassword(parsed.data.password))return fail(res,401,"Reauthentication failed");
+  await db.query("UPDATE fincore_sessions SET reauth_until=NOW()+INTERVAL '5 minutes' WHERE id=$1",[req.user.jti]);
+  await audit(req.user.sub,"SENSITIVE_ACTION_REAUTHENTICATED",{sessionId:req.user.jti});
+  res.json({success:true,data:{reauthenticated:true,validForSeconds:300}});
+}));
+
+app.get("/api/auth/sessions",auth,asyncRoute(async(req,res)=>{
+  const result=await db.query(
+    "SELECT id,created_at,expires_at,revoked_at,mfa_verified_until,reauth_until FROM fincore_sessions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 25",
+    [req.user.sub]
+  );
+  res.json({success:true,data:result.rows});
+}));
+
+app.post("/api/auth/logout",auth,asyncRoute(async(req,res)=>{
+  await db.query("UPDATE fincore_sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL",[req.user.jti,req.user.sub]);
+  await audit(req.user.sub,"SESSION_REVOKED",{sessionId:req.user.jti});
+  res.json({success:true,data:{revoked:true}});
+}));
 // A02_A08_PAYMENT_LIFECYCLE
 const paymentAmount = z.number().int().positive().max(100000000);
 const requiredIdempotencyKey = (req) => String(req.headers["idempotency-key"] || "");
@@ -551,7 +649,7 @@ app.post("/api/payment-intents/:id/confirm", auth, asyncRoute(async(req,res)=>{
   res.json({success:true,duplicate:result.duplicate,data:intent.rows[0],mode:"sandbox"});
 }));
 
-app.post("/api/payment-intents/:id/refunds", auth, asyncRoute(async(req,res)=>{
+app.post("/api/payment-intents/:id/refunds", auth, requireSensitiveAuth, asyncRoute(async(req,res)=>{
   const parsed = z.object({amountPaise:paymentAmount,reason:z.string().trim().min(3).max(250)}).safeParse(req.body);
   if (!parsed.success) return fail(res,400,"Refund amount and reason are invalid");
   const key = requiredIdempotencyKey(req);
@@ -591,7 +689,7 @@ app.post("/api/payment-intents/:id/refunds", auth, asyncRoute(async(req,res)=>{
   finally { client.release(); }
 }));
 
-app.post("/api/transfers/:id/reverse", auth, asyncRoute(async(req,res)=>{
+app.post("/api/transfers/:id/reverse", auth, requireSensitiveAuth, asyncRoute(async(req,res)=>{
   const parsed=z.object({reason:z.string().trim().min(3).max(250).default("Customer-requested reversal")}).safeParse(req.body);
   if(!parsed.success) return fail(res,400,"A valid reversal reason is required");
   const key=requiredIdempotencyKey(req);
@@ -716,4 +814,5 @@ start().catch(error => {
   console.error("FinCore startup failed:", error);
   process.exit(1);
 });
+
 

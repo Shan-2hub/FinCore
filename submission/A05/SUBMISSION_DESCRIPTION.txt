@@ -1,0 +1,1 @@
+﻿Presents financial calculation logic and its precision, rounding, fee, interest, statement and reconciliation tests, where implemented.

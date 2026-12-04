@@ -1,0 +1,1 @@
+﻿Demonstrates local HTTPS reverse proxy, authenticated encrypted PostgreSQL backup and isolated restore verification. Not a public production deployment.

@@ -1,0 +1,1 @@
+﻿Demonstrates containerized local environment setup and service health. Secrets are not shown.

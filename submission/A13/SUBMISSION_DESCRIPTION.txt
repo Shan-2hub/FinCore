@@ -1,0 +1,1 @@
+﻿Presents generated API contract and Postman collection. Generated schemas are subject to route-by-route validation.
