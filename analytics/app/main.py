@@ -1,4 +1,5 @@
-﻿from decimal import Decimal, ROUND_HALF_UP
+﻿import os
+from decimal import Decimal, ROUND_HALF_UP
 from collections import defaultdict
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,9 +8,16 @@ from typing import List
 
 app = FastAPI(title="FinCore Analytics Service", version="1.0.0",
               description="Synthetic financial calculations and risk decision support. Not proof of fraud.")
+
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("FRONTEND_URL", "http://localhost:5173,http://localhost:5174").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"]

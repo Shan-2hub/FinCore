@@ -1,0 +1,1 @@
+﻿Demonstrates PostgreSQL-backed double-entry ledger design, transaction references, precision controls and immutable ledger protections.

@@ -17,6 +17,20 @@ before(async () => {
   token=(await r.json()).data.token;
 });
 
+async function stepUpForSensitiveAction() {
+  const challengeResponse = await fetch(`${base}/api/auth/mfa/challenge`, {method:"POST",headers:headers()});
+  assert.equal(challengeResponse.status,201);
+  const challenge = (await challengeResponse.json()).data;
+  const verifyResponse = await fetch(`${base}/api/auth/mfa/verify`, {
+    method:"POST",headers:headers(),
+    body:JSON.stringify({challengeId:challenge.challengeId,code:challenge.simulationCode})
+  });
+  assert.equal(verifyResponse.status,200);
+  const reauthResponse = await fetch(`${base}/api/auth/reauthenticate`, {
+    method:"POST",headers:headers(),body:JSON.stringify({password:"demo123"})
+  });
+  assert.equal(reauthResponse.status,200);
+}
 test("payment intent capture, refund, transfer reversal, webhook signature/replay and CSV statement", async () => {
   const create = await fetch(`${base}/api/payment-intents`, {method:"POST",headers:{...headers(),"Idempotency-Key":key("intent")},body:JSON.stringify({amountPaise:2500,description:"Integration test top-up"})});
   assert.equal(create.status,201);
@@ -30,6 +44,7 @@ test("payment intent capture, refund, transfer reversal, webhook signature/repla
   assert.equal(duplicateConfirm.status,200);
   assert.equal((await duplicateConfirm.json()).duplicate,true);
 
+  await stepUpForSensitiveAction();
   const refundKey=key("refund");
   const refundBody=JSON.stringify({amountPaise:500,reason:"Integration test refund"});
   const refund=await fetch(`${base}/api/payment-intents/${intent.id}/refunds`,{method:"POST",headers:{...headers(),"Idempotency-Key":refundKey},body:refundBody});
@@ -41,6 +56,7 @@ test("payment intent capture, refund, transfer reversal, webhook signature/repla
   const transfer=await fetch(`${base}/api/transfers`,{method:"POST",headers:{...headers(),"Idempotency-Key":key("transfer")},body:JSON.stringify({amountPaise:100,description:"Reversal integration test"})});
   assert.equal(transfer.status,201);
   const tx=(await transfer.json()).data;
+  await stepUpForSensitiveAction();
   const reverseKey=key("reverse");
   const reverse=await fetch(`${base}/api/transfers/${tx.id}/reverse`,{method:"POST",headers:{...headers(),"Idempotency-Key":reverseKey},body:JSON.stringify({reason:"Integration test reversal"})});
   assert.equal(reverse.status,201);
@@ -72,3 +88,4 @@ test("payment intent capture, refund, transfer reversal, webhook signature/repla
   const ledger=await fetch(`${base}/api/ledger/check`,{headers:headers()});
   assert.equal((await ledger.json()).data.balanced,true);
 });
+

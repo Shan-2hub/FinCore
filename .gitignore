@@ -14,3 +14,5 @@ evidence/*
 # Local database and generated build state
 backend/data/
 *.tsbuildinfo
+evidence/backups/
+evidence/backup-key.dpapi

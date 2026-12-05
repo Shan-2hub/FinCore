@@ -1,0 +1,1917 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FinCore Synthetic Finance API",
+    "version": "1.0.0",
+    "description": "Contract inventory generated from the running Express route declarations. Synthetic demo only; not a production banking or payment API."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Local Docker/API development environment"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "data": {
+            "description": "Endpoint-specific response payload"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "error"
+        ]
+      },
+      "MoneyPaise": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Integer minor currency units (paise); never use floating-point rupees"
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Retrieve health",
+        "operationId": "GET_api_health",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/auth/demo-login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create or execute auth demo login",
+        "operationId": "POST_api_auth_demo_login",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Retrieve dashboard",
+        "operationId": "GET_api_dashboard",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/wallet": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Retrieve wallet",
+        "operationId": "GET_api_wallet",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Retrieve transactions",
+        "operationId": "GET_api_transactions",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/beneficiaries": {
+      "get": {
+        "tags": [
+          "beneficiaries"
+        ],
+        "summary": "Retrieve beneficiaries",
+        "operationId": "GET_api_beneficiaries",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      },
+      "post": {
+        "tags": [
+          "beneficiaries"
+        ],
+        "summary": "Create or execute beneficiaries",
+        "operationId": "POST_api_beneficiaries",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Create or execute transfers",
+        "operationId": "POST_api_transfers",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Retrieve ledger",
+        "operationId": "GET_api_ledger",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/ledger/check": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Retrieve ledger check",
+        "operationId": "GET_api_ledger_check",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/disputes": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Retrieve disputes",
+        "operationId": "GET_api_disputes",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      },
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Create or execute disputes",
+        "operationId": "POST_api_disputes",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/audit": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Retrieve audit",
+        "operationId": "GET_api_audit",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/provider/events": {
+      "post": {
+        "tags": [
+          "provider"
+        ],
+        "summary": "Create or execute provider events",
+        "operationId": "POST_api_provider_events",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/challenge": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create or execute auth mfa challenge",
+        "operationId": "POST_api_auth_mfa_challenge",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create or execute auth mfa verify",
+        "operationId": "POST_api_auth_mfa_verify",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reauthenticate": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create or execute auth reauthenticate",
+        "operationId": "POST_api_auth_reauthenticate",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Retrieve auth sessions",
+        "operationId": "GET_api_auth_sessions",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create or execute auth logout",
+        "operationId": "POST_api_auth_logout",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-intents": {
+      "post": {
+        "tags": [
+          "payment-intents"
+        ],
+        "summary": "Create or execute payment intents",
+        "operationId": "POST_api_payment_intents",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-intents/{id}/confirm": {
+      "post": {
+        "tags": [
+          "payment-intents"
+        ],
+        "summary": "Create or execute payment intents id confirm",
+        "operationId": "POST_api_payment_intents_id_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Resource identifier"
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-intents/{id}/refunds": {
+      "post": {
+        "tags": [
+          "payment-intents"
+        ],
+        "summary": "Create or execute payment intents id refunds",
+        "operationId": "POST_api_payment_intents_id_refunds",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Resource identifier"
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/{id}/reverse": {
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Create or execute transfers id reverse",
+        "operationId": "POST_api_transfers_id_reverse",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Resource identifier"
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/statements": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Retrieve statements",
+        "operationId": "GET_api_statements",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Retrieve notifications",
+        "operationId": "GET_api_notifications",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    },
+    "/api/webhooks/provider": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Create or execute webhooks provider",
+        "operationId": "POST_api_webhooks_provider",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/operations/reconciliation": {
+      "get": {
+        "tags": [
+          "operations"
+        ],
+        "summary": "Retrieve operations reconciliation",
+        "operationId": "GET_api_operations_reconciliation",
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional request correlation identifier"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Page size when supported by the endpoint"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque continuation cursor when supported"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed. Inspect the response body for success and data fields."
+          },
+          "201": {
+            "description": "Resource created or financial operation accepted."
+          },
+          "400": {
+            "description": "Invalid request or validation failure."
+          },
+          "401": {
+            "description": "Authentication required or session invalid."
+          },
+          "403": {
+            "description": "Authenticated caller lacks permission or required sensitive-action verification."
+          },
+          "404": {
+            "description": "Resource not found or not accessible."
+          },
+          "409": {
+            "description": "Conflict, insufficient funds, invalid state transition, or idempotency conflict."
+          },
+          "500": {
+            "description": "Unexpected server error. Response must not disclose stack traces or secrets."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-source": "Discovered from backend/src/server.js; confirm request/response details against implementation."
+      }
+    }
+  }
+}

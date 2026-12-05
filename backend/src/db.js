@@ -8,9 +8,9 @@ const connectionString =
 
 export const pool = new Pool({
   connectionString,
-  max: Number(process.env.PG_POOL_MAX || 10),
+  max: Number(process.env.PG_POOL_MAX || 20),
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
+  connectionTimeoutMillis: 30000,
   application_name: "fincore-api"
 });
 
@@ -102,6 +102,25 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS fincore_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      expires_at TIMESTAMPTZ NOT NULL,
+      revoked_at TIMESTAMPTZ,
+      mfa_verified_until TIMESTAMPTZ,
+      reauth_until TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS fincore_mfa_challenges (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      code_hash TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_fincore_sessions_user ON fincore_sessions(user_id,created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_fincore_mfa_user ON fincore_mfa_challenges(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS payment_intents (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id),
@@ -232,5 +251,7 @@ export async function closeDatabase() {
 }
 
 export default pool;
+
+
 
 

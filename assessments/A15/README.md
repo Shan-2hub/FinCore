@@ -1,27 +1,18 @@
-# A15 — Financial incident simulation
+﻿# A15 - Controlled Incident Simulation Evidence
 
-## Objective
-Incident report template for duplicate events, settlement mismatch, unbalanced ledger and recovery.
+Run ID: 20261204-212820
 
-## Implementation pointers
-- `docs/INCIDENT_REPORT_TEMPLATE.md`
+## Scenario 1 - Concurrent transfer, idempotency and ledger consistency
+Command: 
+pm run test:assessments
+Result: PASS - 3 tests passed, 0 failed.
+Evidence: evidence/A15/A15-assessment-tests-20261204-212820.log
 
-## Verification checklist
-- [ ] Run the application using the root README.
-- [ ] Exercise the relevant success path.
-- [ ] Exercise invalid input / failure path.
-- [ ] Run relevant tests and save the real output in `evidence/`.
-- [ ] Capture a screenshot or short recording.
-- [ ] Record known limitations honestly.
+## Scenario 2 - Payment lifecycle and webhook replay
+Command: 
+pm run test:payments
+Result: PASS - 1 test passed, 0 failed.
+Evidence: evidence/A15/A15-payment-tests-20261204-212820.log
 
-## Evidence to capture
-- [ ] Screenshot / recording of the feature.
-- [ ] Test execution output.
-- [ ] Relevant API request and response.
-- [ ] Explanation of design decisions and trade-offs.
-
-## Status
-**Starter implementation included; assessment verification is not yet claimed.**
-
-## Known limitations
-This is a time-boxed educational MVP. Refer to the root README and `docs/ARCHITECTURE.md` before describing this assessment as complete.
+## Scope and limitations
+This is a controlled, test-based incident simulation using synthetic local data. It is not a live production outage drill and does not validate external payment-provider recovery, production alert routing, on-call response, or measured recovery objectives.

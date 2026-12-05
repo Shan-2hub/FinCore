@@ -1,27 +1,27 @@
-# A13 — Financial API contracts
+﻿# Assessment 13 â€” Financial API Contracts
 
 ## Objective
-Endpoint reference, request examples, Postman collection and FastAPI OpenAPI docs.
+Document transaction lifecycle, ledger semantics, idempotency, error codes, webhook signatures, pagination, statement exports and test-mode setup.
 
-## Implementation pointers
-- `docs/API.md`, `docs/POSTMAN_COLLECTION.json`, FastAPI `/docs`
+## Files
+- `../../docs/openapi.json` â€” OpenAPI 3.1 route inventory generated from Express declarations.
+- `../../docs/POSTMAN_COLLECTION.json` â€” Postman collection generated from the same route inventory.
+- `../../docs/API_CONTRACTS.md` â€” lifecycle, money, idempotency, authentication, errors, webhook, pagination and export semantics.
 
-## Verification checklist
-- [ ] Run the application using the root README.
-- [ ] Exercise the relevant success path.
-- [ ] Exercise invalid input / failure path.
-- [ ] Run relevant tests and save the real output in `evidence/`.
-- [ ] Capture a screenshot or short recording.
-- [ ] Record known limitations honestly.
+## Regenerate
+From the repository root:
+```powershell
+node evidence/generate-a13-contracts.cjs
+```
 
-## Evidence to capture
-- [ ] Screenshot / recording of the feature.
-- [ ] Test execution output.
-- [ ] Relevant API request and response.
-- [ ] Explanation of design decisions and trade-offs.
+## Import into Postman
+Import `docs/POSTMAN_COLLECTION.json`. Set `baseUrl` to `http://localhost:5000`. Obtain a demo token from the demo-login endpoint and set the `token` collection variable. Replace `{}` request bodies with the endpoint-specific examples in `backend/src/server.js` before executing write requests.
 
-## Status
-**Starter implementation included; assessment verification is not yet claimed.**
+## Verification
+The generation step fails if it cannot discover any `/api/` Express routes. It prints every discovered method/path and writes both JSON artefacts. Validate JSON:
+```powershell
+node -e "JSON.parse(require('fs').readFileSync('docs/openapi.json','utf8')); JSON.parse(require('fs').readFileSync('docs/POSTMAN_COLLECTION.json','utf8')); console.log('A13 JSON artefacts valid')"
+```
 
-## Known limitations
-This is a time-boxed educational MVP. Refer to the root README and `docs/ARCHITECTURE.md` before describing this assessment as complete.
+## Honest implementation boundary
+The OpenAPI file is an implementation-derived route inventory with generic schemas. Pagination is documented as a contract target only where supported; the existence of query parameters in the spec does not prove endpoint pagination is implemented. External provider connectivity remains synthetic/local.
